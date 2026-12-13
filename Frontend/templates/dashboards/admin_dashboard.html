@@ -1,0 +1,141 @@
+{% extends "base.html" %}
+
+{% block title %}Admin Dashboard - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">System Administration Hub</h3>
+            <p class="text-muted mb-0">System health, user accounts, and security audit log monitor</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{{ url_for('admin.create_user') }}" class="btn btn-primary">
+                <i class="fas fa-user-plus me-1"></i>Create New User
+            </a>
+            <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-secondary">
+                <i class="fas fa-shield-alt me-1"></i>View All Audit Logs
+            </a>
+        </div>
+    </div>
+
+    <!-- Stat Widgets -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-3">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">System Users</span>
+                    <h2 class="fw-bold mb-0 text-primary">{{ total_users }}</h2>
+                </div>
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="fas fa-users-cog"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">Registered Patients</span>
+                    <h2 class="fw-bold mb-0 text-success">{{ total_patients }}</h2>
+                </div>
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="fas fa-user-injured"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">Active Doctors</span>
+                    <h2 class="fw-bold mb-0 text-info">{{ total_doctors }}</h2>
+                </div>
+                <div class="stat-icon bg-info-subtle text-info">
+                    <i class="fas fa-user-md"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">Total Appointments</span>
+                    <h2 class="fw-bold mb-0 text-warning">{{ total_appointments }}</h2>
+                </div>
+                <div class="stat-icon bg-warning-subtle text-warning">
+                    <i class="fas fa-calendar-check"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Navigation Grid -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="card p-3 border-0 shadow-sm h-100">
+                <h5 class="fw-bold mb-2"><i class="fas fa-user-shield text-danger me-2"></i>Security Controls</h5>
+                <p class="text-muted small mb-3">Enforce Role-Based Access Control, session timeouts, and inspect sensitive operations.</p>
+                <div class="mt-auto">
+                    <a href="{{ url_for('admin.users') }}" class="btn btn-sm btn-outline-primary">Manage Users & Roles</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 border-0 shadow-sm h-100">
+                <h5 class="fw-bold mb-2"><i class="fas fa-hospital-alt text-primary me-2"></i>Department Structure</h5>
+                <p class="text-muted small mb-3">Manage medical departments, assign head physicians, and manage hospital capacity.</p>
+                <div class="mt-auto">
+                    <a href="{{ url_for('departments.index') }}" class="btn btn-sm btn-outline-primary">View Departments</a>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card p-3 border-0 shadow-sm h-100">
+                <h5 class="fw-bold mb-2"><i class="fas fa-vial text-info me-2"></i>Laboratory Catalog</h5>
+                <p class="text-muted small mb-3">Configure standard diagnostic test profiles, price schedules, and normal clinical reference ranges.</p>
+                <div class="mt-auto">
+                    <a href="{{ url_for('laboratory.test_catalog') }}" class="btn btn-sm btn-outline-primary">View Lab Catalog</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Live Audit Activity Feed -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold"><i class="fas fa-history text-muted me-2"></i>Recent System Audit Events (SRS Section 12)</h5>
+            <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-outline-secondary">View Full Trail</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>Details</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in recent_logs %}
+                    <tr>
+                        <td class="small text-muted">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td class="fw-semibold">{{ log.username or 'System' }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ log.role or 'N/A' }}</span></td>
+                        <td><span class="badge bg-secondary">{{ log.action }}</span></td>
+                        <td>{{ log.entity or '-' }}</td>
+                        <td class="small text-muted">{{ log.details or '-' }}</td>
+                        <td class="small font-monospace">{{ log.ip_address or '127.0.0.1' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No audit events recorded yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

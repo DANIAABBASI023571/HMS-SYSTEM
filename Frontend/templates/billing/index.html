@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Billing & Invoicing - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Patient Invoicing & Billing</h3>
+            <p class="text-muted mb-0">Consolidated outpatient/inpatient billing, revenue tracking, and payment processing</p>
+        </div>
+        {% if current_user.role in ['System Administrator', 'Receptionist', 'Hospital Management'] %}
+        <a href="{{ url_for('billing.generate') }}" class="btn btn-primary">
+            <i class="fas fa-file-invoice-dollar me-1"></i>Generate New Invoice
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4 p-3">
+        <form method="GET" action="{{ url_for('billing.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <select name="status" class="form-select">
+                    <option value="">-- All Payment Statuses --</option>
+                    <option value="Unpaid" {% if status_filter == 'Unpaid' %}selected{% endif %}>Unpaid</option>
+                    <option value="Partially Paid" {% if status_filter == 'Partially Paid' %}selected{% endif %}>Partially Paid</option>
+                    <option value="Paid" {% if status_filter == 'Paid' %}selected{% endif %}>Paid</option>
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filter Invoices</button>
+                {% if status_filter %}
+                <a href="{{ url_for('billing.index') }}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Created Date</th>
+                        <th>Patient</th>
+                        <th>Total Amount</th>
+                        <th>Paid Amount</th>
+                        <th>Balance Due</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for inv in pagination.items %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ inv.invoice_number }}</td>
+                        <td>{{ inv.created_at.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <a href="{{ url_for('patients.view', id=inv.patient.id) }}" class="text-decoration-none text-dark fw-semibold">
+                                {{ inv.patient.full_name }}
+                            </a>
+                            <small class="text-muted d-block">{{ inv.patient.patient_id_number }}</small>
+                        </td>
+                        <td class="fw-bold">${{ "%.2f"|format(inv.total_amount) }}</td>
+                        <td class="text-success fw-semibold">${{ "%.2f"|format(inv.paid_amount) }}</td>
+                        <td class="{% if inv.balance_due > 0 %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                            ${{ "%.2f"|format(inv.balance_due) }}
+                        </td>
+                        <td>
+                            <span class="badge {% if inv.status == 'Paid' %}bg-success{% elif inv.status == 'Partially Paid' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                                {{ inv.status }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('billing.view', id=inv.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                            <a href="{{ url_for('billing.print_invoice', id=inv.id) }}" target="_blank" class="btn btn-sm btn-outline-secondary" title="Print Invoice">
+                                <i class="fas fa-print"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">No billing invoices found.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('billing.index', page=pagination.prev_num, status=status_filter) }}">Previous</a></li>
+                    {% endif %}
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if p %}
+                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('billing.index', page=p, status=status_filter) }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('billing.index', page=pagination.next_num, status=status_filter) }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+
+{% block title %}Enter Lab Results - Report {{ report.report_number }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Enter Diagnostic Test Results</h3>
+                    <p class="text-muted mb-0">Report #{{ report.report_number }} &bull; {{ report.test.test_name }}</p>
+                </div>
+                <a href="{{ url_for('laboratory.view', id=report.id) }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back
+                </a>
+            </div>
+
+            <!-- Business Rule Notice -->
+            <div class="alert alert-info py-2 mb-4">
+                <i class="fas fa-shield-alt me-2"></i><strong>SRS Business Rule:</strong> Laboratory staff can update laboratory results but cannot modify a doctor's clinical diagnosis.
+            </div>
+
+            <div class="card card-form p-4">
+                <!-- Patient / Test Summary -->
+                <div class="p-3 bg-light rounded border mb-4">
+                    <div class="row g-2">
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Patient:</small>
+                            <span class="fw-bold">{{ report.patient.full_name }} ({{ report.patient.patient_id_number }})</span>
+                        </div>
+                        <div class="col-md-6">
+                            <small class="text-muted d-block">Test Name:</small>
+                            <span class="fw-bold text-primary">{{ report.test.test_name }} ({{ report.test.test_code }})</span>
+                        </div>
+                    </div>
+                </div>
+
+                <form method="POST" action="{{ url_for('laboratory.update_results', id=report.id) }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Analysis Status <span class="text-danger">*</span></label>
+                            <select name="status" class="form-select" required>
+                                <option value="Completed" selected>Completed (Final Report)</option>
+                                <option value="In-Progress">In-Progress (Specimen Testing)</option>
+                                <option value="Sample Collected">Sample Collected</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Reference Normal Range</label>
+                            <input type="text" name="reference_range" value="{{ report.reference_range or report.test.normal_range or '' }}" class="form-control" placeholder="e.g. 70-99 mg/dL">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Observed Test Finding / Numeric Result <span class="text-danger">*</span></label>
+                            <textarea name="test_result" class="form-control" rows="3" placeholder="Enter quantitative value or qualitative laboratory finding (e.g., 94 mg/dL [Normal], Negative for pathogenic organisms)..." required>{{ report.test_result or '' }}</textarea>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Technologist Remarks / Interpretative Comments</label>
+                            <textarea name="comments" class="form-control" rows="2" placeholder="Sample quality, methodology notes, or clinical remarks...">{{ report.comments or '' }}</textarea>
+                        </div>
+
+                        <div class="col-12 mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('laboratory.view', id=report.id) }}" class="btn btn-light px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-save me-2"></i>Save & Finalize Results
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

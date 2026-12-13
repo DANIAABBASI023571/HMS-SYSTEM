@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+
+{% block title %}Department: {{ department.name }} - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">{{ department.name }} ({{ department.code }})</h3>
+            <p class="text-muted mb-0">{{ department.description or 'No clinical description added.' }}</p>
+        </div>
+        <a href="{{ url_for('departments.index') }}" class="btn btn-outline-secondary">Back to Departments</a>
+    </div>
+
+    <div class="card border-0 shadow-sm mb-4">
+        <div class="card-header bg-white py-3">
+            <h5 class="mb-0 fw-bold"><i class="fas fa-user-md text-primary me-2"></i>Affiliated Physicians & Specialists</h5>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Doctor Name</th>
+                        <th>Specialization</th>
+                        <th>Qualifications</th>
+                        <th>Room</th>
+                        <th>Consultation Fee</th>
+                        <th>Available Days</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for doc in doctors %}
+                    <tr>
+                        <td class="fw-bold text-dark">{{ doc.full_name }}</td>
+                        <td>{{ doc.specialization }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ doc.qualification }}</span></td>
+                        <td>Room {{ doc.room_number or 'TBD' }}</td>
+                        <td class="fw-semibold text-success">${{ "%.2f"|format(doc.consultation_fee) }}</td>
+                        <td class="small text-muted">{{ doc.available_days }}</td>
+                        <td class="text-end">
+                            <a href="{{ url_for('appointments.book', doctor_id=doc.id) }}" class="btn btn-sm btn-primary">Book Consultation</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No doctors assigned to this department yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

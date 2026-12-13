@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+
+{% block title %}Appointments - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Appointment Schedule</h3>
+            <p class="text-muted mb-0">Manage doctor consultations, outpatient visits, and bookings</p>
+        </div>
+        {% if current_user.role in ['System Administrator', 'Receptionist', 'Patient', 'Doctor'] %}
+        <a href="{{ url_for('appointments.book') }}" class="btn btn-primary">
+            <i class="fas fa-calendar-plus me-1"></i>Book New Appointment (FR-APT-001)
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Filters -->
+    <div class="card border-0 shadow-sm mb-4 p-3">
+        <form method="GET" action="{{ url_for('appointments.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">Filter by Date</label>
+                <input type="date" name="date" value="{{ filter_date }}" class="form-control">
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold text-muted mb-1">Filter by Status</label>
+                <select name="status" class="form-select">
+                    <option value="">-- All Statuses --</option>
+                    <option value="Scheduled" {% if filter_status == 'Scheduled' %}selected{% endif %}>Scheduled</option>
+                    <option value="Completed" {% if filter_status == 'Completed' %}selected{% endif %}>Completed</option>
+                    <option value="Cancelled" {% if filter_status == 'Cancelled' %}selected{% endif %}>Cancelled</option>
+                </select>
+            </div>
+            <div class="col-md-4 d-flex align-items-end gap-2">
+                <button type="submit" class="btn btn-primary flex-grow-1"><i class="fas fa-filter me-1"></i>Apply Filter</button>
+                {% if filter_date or filter_status %}
+                <a href="{{ url_for('appointments.index') }}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Appointments Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Apt #</th>
+                        <th>Date & Time</th>
+                        <th>Patient</th>
+                        <th>Physician</th>
+                        <th>Department</th>
+                        <th>Chief Complaint</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for apt in pagination.items %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ apt.appointment_number }}</td>
+                        <td>
+                            <span class="fw-semibold">{{ apt.appointment_date.strftime('%b %d, %Y') }}</span>
+                            <span class="badge bg-light text-dark border ms-1">{{ apt.time_slot }}</span>
+                        </td>
+                        <td>
+                            <a href="{{ url_for('patients.view', id=apt.patient.id) }}" class="text-decoration-none text-dark fw-semibold">
+                                {{ apt.patient.full_name }}
+                            </a>
+                        </td>
+                        <td>{{ apt.doctor.full_name }}</td>
+                        <td>{{ apt.department.name if apt.department else 'General' }}</td>
+                        <td>{{ apt.reason or 'Routine Consultation' }}</td>
+                        <td>
+                            <span class="badge {% if apt.status == 'Completed' %}bg-success{% elif apt.status == 'Scheduled' %}bg-warning text-dark{% elif apt.status == 'Cancelled' %}bg-danger{% else %}bg-secondary{% endif %}">
+                                {{ apt.status }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('appointments.view', id=apt.id) }}" class="btn btn-sm btn-outline-primary">Details</a>
+                            {% if apt.status == 'Scheduled' and current_user.role in ['Doctor', 'System Administrator'] %}
+                            <a href="{{ url_for('medical_records.create', appointment_id=apt.id) }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-stethoscope me-1"></i>Consult
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="far fa-calendar-times fs-1 mb-2 d-block text-secondary"></i>
+                            No appointments found matching the specified criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('appointments.index', page=pagination.prev_num, date=filter_date, status=filter_status) }}">Previous</a></li>
+                    {% endif %}
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if p %}
+                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('appointments.index', page=p, date=filter_date, status=filter_status) }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('appointments.index', page=pagination.next_num, date=filter_date, status=filter_status) }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

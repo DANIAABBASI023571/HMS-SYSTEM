@@ -1,0 +1,327 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Dossier - {{ patient.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <!-- Patient Profile Header -->
+    <div class="card border-0 shadow-sm p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fs-2 fw-bold" style="width: 70px; height: 70px;">
+                    {{ patient.first_name[0] }}{{ patient.last_name[0] }}
+                </div>
+                <div>
+                    <div class="d-flex align-items-center gap-2">
+                        <h3 class="fw-bold mb-0 text-dark">{{ patient.full_name }}</h3>
+                        <span class="badge bg-primary fs-6">{{ patient.patient_id_number }}</span>
+                        <span class="badge {% if patient.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                            {{ 'Active' if patient.is_active else 'Archived' }}
+                        </span>
+                    </div>
+                    <p class="text-muted mb-0 mt-1">
+                        {{ patient.age }} yrs old &bull; {{ patient.gender }} &bull; Blood Group: <strong>{{ patient.blood_group or 'N/A' }}</strong> &bull; Born {{ patient.date_of_birth.strftime('%b %d, %Y') }}
+                    </p>
+                </div>
+            </div>
+
+            <!-- Action Buttons for Authorized Staff -->
+            <div class="d-flex flex-wrap gap-2">
+                {% if current_user.role in ['System Administrator', 'Receptionist', 'Doctor'] %}
+                <a href="{{ url_for('appointments.book', patient_id=patient.id) }}" class="btn btn-outline-primary btn-sm">
+                    <i class="fas fa-calendar-plus me-1"></i>Schedule Visit
+                </a>
+                {% endif %}
+                {% if current_user.role in ['Doctor', 'System Administrator'] %}
+                <a href="{{ url_for('medical_records.create', patient_id=patient.id) }}" class="btn btn-primary btn-sm">
+                    <i class="fas fa-stethoscope me-1"></i>New Consultation
+                </a>
+                <a href="{{ url_for('laboratory.request_test', patient_id=patient.id) }}" class="btn btn-outline-info btn-sm">
+                    <i class="fas fa-vial me-1"></i>Order Lab Test
+                </a>
+                {% endif %}
+                {% if current_user.role in ['System Administrator', 'Receptionist', 'Hospital Management'] %}
+                <a href="{{ url_for('billing.generate', patient_id=patient.id) }}" class="btn btn-outline-warning text-dark btn-sm">
+                    <i class="fas fa-file-invoice me-1"></i>Create Invoice
+                </a>
+                <a href="{{ url_for('patients.edit', id=patient.id) }}" class="btn btn-light border btn-sm">
+                    <i class="fas fa-edit me-1"></i>Edit Profile
+                </a>
+                {% endif %}
+            </div>
+        </div>
+
+        <hr class="my-3">
+
+        <!-- Demographics Quick Info Bar -->
+        <div class="row g-3 text-secondary small">
+            <div class="col-md-3">
+                <span class="fw-semibold text-dark"><i class="fas fa-phone me-1 text-primary"></i>Phone:</span> {{ patient.phone }}
+            </div>
+            <div class="col-md-3">
+                <span class="fw-semibold text-dark"><i class="fas fa-envelope me-1 text-primary"></i>Email:</span> {{ patient.email or 'N/A' }}
+            </div>
+            <div class="col-md-3">
+                <span class="fw-semibold text-dark"><i class="fas fa-map-marker-alt me-1 text-primary"></i>Address:</span> {{ patient.address }}
+            </div>
+            <div class="col-md-3">
+                <span class="fw-semibold text-dark"><i class="fas fa-phone-square-alt me-1 text-danger"></i>Emergency:</span> {{ patient.emergency_contact_name }} ({{ patient.emergency_contact_phone }})
+            </div>
+        </div>
+    </div>
+
+    <!-- Clinical Tabs Navigation -->
+    <ul class="nav nav-pills mb-4 gap-2" id="patientTabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link active" id="history-tab" data-bs-toggle="pill" data-bs-target="#tab-history" type="button">
+                <i class="fas fa-history me-1"></i>Medical History
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="records-tab" data-bs-toggle="pill" data-bs-target="#tab-records" type="button">
+                <i class="fas fa-notes-medical me-1"></i>Consultations ({{ medical_records|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="appointments-tab" data-bs-toggle="pill" data-bs-target="#tab-appointments" type="button">
+                <i class="fas fa-calendar-check me-1"></i>Appointments ({{ appointments|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="prescriptions-tab" data-bs-toggle="pill" data-bs-target="#tab-prescriptions" type="button">
+                <i class="fas fa-pills me-1"></i>Prescriptions ({{ prescriptions|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="labs-tab" data-bs-toggle="pill" data-bs-target="#tab-labs" type="button">
+                <i class="fas fa-vials me-1"></i>Lab Reports ({{ lab_reports|length }})
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link" id="invoices-tab" data-bs-toggle="pill" data-bs-target="#tab-invoices" type="button">
+                <i class="fas fa-file-invoice-dollar me-1"></i>Invoices ({{ invoices|length }})
+            </button>
+        </li>
+    </ul>
+
+    <!-- Tab Contents -->
+    <div class="tab-content" id="patientTabsContent">
+        <!-- 1. Medical History -->
+        <div class="tab-pane fade show active" id="tab-history">
+            <div class="card border-0 shadow-sm p-4">
+                <h5 class="fw-bold mb-3">Chronic Conditions, Known Allergies & Background</h5>
+                <div class="bg-light p-3 rounded border">
+                    {% if patient.medical_history %}
+                    <p class="mb-0 text-dark" style="white-space: pre-line;">{{ patient.medical_history }}</p>
+                    {% else %}
+                    <p class="text-muted mb-0">No recorded medical history or allergies documented on intake.</p>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+
+        <!-- 2. Consultations & Medical Records -->
+        <div class="tab-pane fade" id="tab-records">
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 custom-table">
+                        <thead>
+                            <tr>
+                                <th>Record #</th>
+                                <th>Visit Date</th>
+                                <th>Consulting Doctor</th>
+                                <th>Diagnosis</th>
+                                <th>Vitals</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rec in medical_records %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ rec.record_number }}</td>
+                                <td>{{ rec.visit_date.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ rec.doctor.full_name }}</td>
+                                <td class="fw-semibold">{{ rec.diagnosis }}</td>
+                                <td class="small text-muted">
+                                    BP: {{ rec.blood_pressure or '-' }} &bull; Pulse: {{ rec.pulse_rate or '-' }}
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('medical_records.view', id=rec.id) }}" class="btn btn-sm btn-outline-primary">View Full Record</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No medical consultations recorded for this patient.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 3. Appointments -->
+        <div class="tab-pane fade" id="tab-appointments">
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 custom-table">
+                        <thead>
+                            <tr>
+                                <th>Apt #</th>
+                                <th>Date & Time</th>
+                                <th>Doctor</th>
+                                <th>Department</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for apt in appointments %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ apt.appointment_number }}</td>
+                                <td>{{ apt.appointment_date.strftime('%Y-%m-%d') }} @ {{ apt.time_slot }}</td>
+                                <td>{{ apt.doctor.full_name }}</td>
+                                <td>{{ apt.department.name if apt.department else 'General' }}</td>
+                                <td>{{ apt.reason or '-' }}</td>
+                                <td>
+                                    <span class="badge {% if apt.status == 'Completed' %}bg-success{% elif apt.status == 'Scheduled' %}bg-warning text-dark{% else %}bg-secondary{% endif %}">
+                                        {{ apt.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('appointments.view', id=apt.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="7" class="text-center py-4 text-muted">No appointments found.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 4. Prescriptions -->
+        <div class="tab-pane fade" id="tab-prescriptions">
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 custom-table">
+                        <thead>
+                            <tr>
+                                <th>Prescription #</th>
+                                <th>Date Issued</th>
+                                <th>Physician</th>
+                                <th>Items</th>
+                                <th>Status</th>
+                                <th class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for rx in prescriptions %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ rx.prescription_number }}</td>
+                                <td>{{ rx.date_issued.strftime('%Y-%m-%d') }}</td>
+                                <td>{{ rx.doctor.full_name }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ rx.items.count() }} medication(s)</span></td>
+                                <td><span class="badge bg-success">{{ rx.status }}</span></td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('prescriptions.view', id=rx.id) }}" class="btn btn-sm btn-outline-secondary">Details</a>
+                                    <a href="{{ url_for('prescriptions.print_rx', id=rx.id) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-print"></i></a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No prescriptions issued.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. Lab Reports -->
+        <div class="tab-pane fade" id="tab-labs">
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 custom-table">
+                        <thead>
+                            <tr>
+                                <th>Report #</th>
+                                <th>Requested</th>
+                                <th>Diagnostic Test</th>
+                                <th>Ordering Doctor</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for report in lab_reports %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ report.report_number }}</td>
+                                <td>{{ report.requested_date.strftime('%Y-%m-%d') }}</td>
+                                <td class="fw-semibold">{{ report.test.test_name }}</td>
+                                <td>{{ report.doctor.full_name }}</td>
+                                <td>
+                                    <span class="badge {% if report.status == 'Completed' %}bg-success{% else %}bg-warning text-dark{% endif %}">
+                                        {{ report.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('laboratory.view', id=report.id) }}" class="btn btn-sm btn-outline-secondary">View</a>
+                                    {% if report.status == 'Completed' %}
+                                    <a href="{{ url_for('laboratory.print_report', id=report.id) }}" target="_blank" class="btn btn-sm btn-outline-info"><i class="fas fa-print"></i></a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="6" class="text-center py-4 text-muted">No diagnostic laboratory tests on file.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- 6. Invoices -->
+        <div class="tab-pane fade" id="tab-invoices">
+            <div class="card border-0 shadow-sm">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0 custom-table">
+                        <thead>
+                            <tr>
+                                <th>Invoice #</th>
+                                <th>Date</th>
+                                <th>Total</th>
+                                <th>Paid</th>
+                                <th>Balance Due</th>
+                                <th>Status</th>
+                                <th class="text-end">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for inv in invoices %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ inv.invoice_number }}</td>
+                                <td>{{ inv.created_at.strftime('%Y-%m-%d') }}</td>
+                                <td>${{ "%.2f"|format(inv.total_amount) }}</td>
+                                <td class="text-success">${{ "%.2f"|format(inv.paid_amount) }}</td>
+                                <td class="text-danger fw-bold">${{ "%.2f"|format(inv.balance_due) }}</td>
+                                <td>
+                                    <span class="badge {% if inv.status == 'Paid' %}bg-success{% elif inv.status == 'Partially Paid' %}bg-info{% else %}bg-warning text-dark{% endif %}">
+                                        {{ inv.status }}
+                                    </span>
+                                </td>
+                                <td class="text-end">
+                                    <a href="{{ url_for('billing.view', id=inv.id) }}" class="btn btn-sm btn-outline-secondary">View Details</a>
+                                    <a href="{{ url_for('billing.print_invoice', id=inv.id) }}" target="_blank" class="btn btn-sm btn-outline-primary"><i class="fas fa-print"></i></a>
+                                </td>
+                            </tr>
+                            {% else %}
+                            <tr><td colspan="7" class="text-center py-4 text-muted">No billing invoices recorded.</td></tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

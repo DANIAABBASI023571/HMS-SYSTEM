@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+
+{% block title %}System Audit Logs (SRS Section 12) - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Security & Transaction Audit Logs</h3>
+            <p class="text-muted mb-0">SRS Section 12: Immutably recorded forensic event trail for security, compliance, and access control</p>
+        </div>
+    </div>
+
+    <!-- Action Filter -->
+    <div class="card border-0 shadow-sm mb-4 p-3">
+        <form method="GET" action="{{ url_for('admin.audit_logs') }}" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <input type="text" name="action" value="{{ action_filter }}" class="form-control" placeholder="Search by action keyword (e.g. LOGIN, REGISTER, CONFLICT, LAB, INVOICE)...">
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-1"></i>Filter Logs</button>
+                {% if action_filter %}
+                <a href="{{ url_for('admin.audit_logs') }}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th style="width: 170px;">Timestamp</th>
+                        <th>User</th>
+                        <th>Role</th>
+                        <th>Action</th>
+                        <th>Entity</th>
+                        <th>Event Details</th>
+                        <th>Client IP</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for log in pagination.items %}
+                    <tr>
+                        <td class="small text-muted">{{ log.timestamp.strftime('%Y-%m-%d %H:%M:%S') }}</td>
+                        <td class="fw-semibold">{{ log.username or 'Anonymous' }}</td>
+                        <td>
+                            <span class="role-badge 
+                                {% if log.role == 'System Administrator' %}badge-admin
+                                {% elif log.role == 'Doctor' %}badge-doctor
+                                {% elif log.role == 'Receptionist' %}badge-reception
+                                {% elif log.role == 'Laboratory Staff' %}badge-lab
+                                {% elif log.role == 'Patient' %}badge-patient
+                                {% else %}badge-management{% endif %}">
+                                {{ log.role or 'N/A' }}
+                            </span>
+                        </td>
+                        <td>
+                            <span class="badge {% if 'CONFLICT' in log.action or 'UNAUTHORIZED' in log.action or 'FAILED' in log.action %}bg-danger{% elif 'REGISTER' in log.action or 'LOGIN' in log.action %}bg-primary{% else %}bg-secondary{% endif %}">
+                                {{ log.action }}
+                            </span>
+                        </td>
+                        <td>{{ log.entity or '-' }}</td>
+                        <td class="small text-secondary">{{ log.details or '-' }}</td>
+                        <td class="small font-monospace">{{ log.ip_address or '127.0.0.1' }}</td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">No audit logs match your filter criteria.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.audit_logs', page=pagination.prev_num, action=action_filter) }}">Previous</a></li>
+                    {% endif %}
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if p %}
+                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('admin.audit_logs', page=p, action=action_filter) }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('admin.audit_logs', page=pagination.next_num, action=action_filter) }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

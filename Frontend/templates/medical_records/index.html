@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+
+{% block title %}Medical Records - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Medical Records & Consultations</h3>
+            <p class="text-muted mb-0">Clinical notes, vital signs, and diagnostic assessments</p>
+        </div>
+        {% if current_user.role in ['Doctor', 'System Administrator'] %}
+        <a href="{{ url_for('medical_records.create') }}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>New Consultation
+        </a>
+        {% endif %}
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Record #</th>
+                        <th>Visit Date</th>
+                        <th>Patient Name</th>
+                        <th>Physician</th>
+                        <th>Diagnosis</th>
+                        <th>Blood Pressure</th>
+                        <th>Prescriptions</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for rec in pagination.items %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ rec.record_number }}</td>
+                        <td>{{ rec.visit_date.strftime('%Y-%m-%d') }}</td>
+                        <td>
+                            <a href="{{ url_for('patients.view', id=rec.patient.id) }}" class="text-decoration-none text-dark fw-semibold">
+                                {{ rec.patient.full_name }}
+                            </a>
+                        </td>
+                        <td>{{ rec.doctor.full_name }}</td>
+                        <td class="fw-semibold">{{ rec.diagnosis }}</td>
+                        <td>{{ rec.blood_pressure or '-' }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ rec.prescriptions.count() }} Rx</span></td>
+                        <td class="text-end">
+                            <a href="{{ url_for('medical_records.view', id=rec.id) }}" class="btn btn-sm btn-outline-primary">View Record</a>
+                            {% if current_user.role in ['Doctor', 'System Administrator'] and (current_user.role == 'System Administrator' or rec.doctor.user_id == current_user.id) %}
+                            <a href="{{ url_for('medical_records.edit', id=rec.id) }}" class="btn btn-sm btn-outline-secondary"><i class="fas fa-edit"></i></a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">No medical records documented yet.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('medical_records.index', page=pagination.prev_num) }}">Previous</a></li>
+                    {% endif %}
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if p %}
+                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('medical_records.index', page=p) }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('medical_records.index', page=pagination.next_num) }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+
+{% block title %}Appointment {{ appointment.appointment_number }} - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Appointment #{{ appointment.appointment_number }}</h3>
+                    <p class="text-muted mb-0">Scheduled Consultation Record</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('appointments.index') }}" class="btn btn-outline-secondary">
+                        <i class="fas fa-arrow-left me-1"></i>Back
+                    </a>
+                </div>
+            </div>
+
+            <div class="card card-form p-4 mb-4">
+                <div class="d-flex justify-content-between align-items-center pb-3 mb-4 border-bottom">
+                    <div>
+                        <span class="text-muted small d-block">Current Status</span>
+                        <span class="badge fs-6 {% if appointment.status == 'Completed' %}bg-success{% elif appointment.status == 'Scheduled' %}bg-warning text-dark{% elif appointment.status == 'Cancelled' %}bg-danger{% else %}bg-secondary{% endif %}">
+                            {{ appointment.status }}
+                        </span>
+                    </div>
+                    <div class="text-end">
+                        <span class="text-muted small d-block">Date & Time Slot</span>
+                        <h5 class="fw-bold mb-0 text-primary">{{ appointment.appointment_date.strftime('%B %d, %Y') }} at {{ appointment.time_slot }}</h5>
+                    </div>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Patient Card -->
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded border h-100">
+                            <h6 class="fw-bold text-dark mb-2"><i class="fas fa-user-injured text-primary me-2"></i>Patient Details</h6>
+                            <h5 class="fw-bold mb-1">{{ appointment.patient.full_name }}</h5>
+                            <p class="small text-muted mb-1">ID: {{ appointment.patient.patient_id_number }} &bull; {{ appointment.patient.age }} yrs &bull; {{ appointment.patient.gender }}</p>
+                            <p class="small text-muted mb-0">Phone: {{ appointment.patient.phone }}</p>
+                            <a href="{{ url_for('patients.view', id=appointment.patient.id) }}" class="btn btn-sm btn-link p-0 mt-2">View Patient Dossier &rarr;</a>
+                        </div>
+                    </div>
+
+                    <!-- Doctor Card -->
+                    <div class="col-md-6">
+                        <div class="p-3 bg-light rounded border h-100">
+                            <h6 class="fw-bold text-dark mb-2"><i class="fas fa-user-md text-info me-2"></i>Physician Details</h6>
+                            <h5 class="fw-bold mb-1">{{ appointment.doctor.full_name }}</h5>
+                            <p class="small text-muted mb-1">{{ appointment.doctor.specialization }} &bull; {{ appointment.department.name if appointment.department else 'General' }}</p>
+                            <p class="small text-muted mb-0">Consultation Fee: ${{ "%.2f"|format(appointment.doctor.consultation_fee) }}</p>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <h6 class="fw-bold">Reason for Visit</h6>
+                        <p class="text-secondary bg-light p-3 rounded">{{ appointment.reason or 'Routine follow-up / general consultation' }}</p>
+                    </div>
+                </div>
+
+                <!-- Next Steps / Action Buttons -->
+                <div class="mt-4 pt-3 border-top d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        {% if appointment.status == 'Scheduled' %}
+                        <form method="POST" action="{{ url_for('appointments.cancel', id=appointment.id) }}" class="d-inline" onsubmit="return confirm('Are you sure you want to cancel this appointment?');">
+                            <button type="submit" class="btn btn-outline-danger btn-sm">
+                                <i class="fas fa-times me-1"></i>Cancel Appointment
+                            </button>
+                        </form>
+                        {% endif %}
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        {% if appointment.medical_record %}
+                        <a href="{{ url_for('medical_records.view', id=appointment.medical_record.id) }}" class="btn btn-outline-success">
+                            <i class="fas fa-file-medical me-1"></i>View Consultation Record
+                        </a>
+                        {% elif current_user.role in ['Doctor', 'System Administrator'] and appointment.status != 'Cancelled' %}
+                        <a href="{{ url_for('medical_records.create', appointment_id=appointment.id) }}" class="btn btn-primary">
+                            <i class="fas fa-stethoscope me-1"></i>Start Doctor Consultation
+                        </a>
+                        {% endif %}
+
+                        {% if appointment.invoice %}
+                        <a href="{{ url_for('billing.view', id=appointment.invoice.id) }}" class="btn btn-outline-warning text-dark">
+                            <i class="fas fa-file-invoice me-1"></i>View Invoice
+                        </a>
+                        {% elif current_user.role in ['System Administrator', 'Receptionist', 'Hospital Management'] and appointment.status == 'Completed' %}
+                        <a href="{{ url_for('billing.generate', appointment_id=appointment.id) }}" class="btn btn-warning text-dark">
+                            <i class="fas fa-file-invoice-dollar me-1"></i>Generate Invoice
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

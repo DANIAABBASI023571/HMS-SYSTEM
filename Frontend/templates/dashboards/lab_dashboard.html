@@ -1,0 +1,110 @@
+{% extends "base.html" %}
+
+{% block title %}Laboratory Workstation - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Laboratory Diagnostics Station</h3>
+            <p class="text-muted mb-0">Specimen processing, diagnostic test queues, and laboratory result verification</p>
+        </div>
+        <div>
+            <a href="{{ url_for('laboratory.test_catalog') }}" class="btn btn-outline-primary">
+                <i class="fas fa-list me-1"></i>Diagnostic Tests Catalog
+            </a>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row g-3 mb-4">
+        <div class="col-md-4">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">Pending Diagnostic Tests</span>
+                    <h2 class="fw-bold mb-0 text-warning">{{ pending_tests|length }}</h2>
+                </div>
+                <div class="stat-icon bg-warning-subtle text-warning">
+                    <i class="fas fa-hourglass-half"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">Tests Finalized Today</span>
+                    <h2 class="fw-bold mb-0 text-success">{{ completed_today_count }}</h2>
+                </div>
+                <div class="stat-icon bg-success-subtle text-success">
+                    <i class="fas fa-check-double"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="stat-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold text-uppercase">All-Time Diagnostic Volume</span>
+                    <h2 class="fw-bold mb-0 text-primary">{{ total_tests_count }}</h2>
+                </div>
+                <div class="stat-icon bg-primary-subtle text-primary">
+                    <i class="fas fa-vial"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Workstation Queue -->
+    <div class="card border-0 shadow-sm">
+        <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+            <h5 class="mb-0 fw-bold"><i class="fas fa-microscope text-primary me-2"></i>Active Diagnostic Orders Queue</h5>
+            <span class="badge bg-warning text-dark">{{ pending_tests|length }} Awaiting Processing</span>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Report #</th>
+                        <th>Requested Date</th>
+                        <th>Patient Name</th>
+                        <th>Diagnostic Test</th>
+                        <th>Ordering Physician</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for report in pending_tests %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ report.report_number }}</td>
+                        <td>{{ report.requested_date.strftime('%Y-%m-%d') }}</td>
+                        <td class="fw-semibold">{{ report.patient.full_name }}</td>
+                        <td>
+                            <span class="fw-medium">{{ report.test.test_name }}</span>
+                            <small class="text-muted d-block">{{ report.test.test_code }}</small>
+                        </td>
+                        <td>{{ report.doctor.full_name }}</td>
+                        <td>
+                            <span class="badge {% if report.status == 'Pending' %}bg-warning text-dark{% else %}bg-info text-dark{% endif %}">
+                                {{ report.status }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('laboratory.update_results', id=report.id) }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-flask me-1"></i>Enter Results
+                            </a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-5 text-muted">
+                            <i class="fas fa-check-circle text-success fs-1 mb-2 d-block"></i>
+                            All diagnostic test orders are up-to-date! No pending orders in the queue.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

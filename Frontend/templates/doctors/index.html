@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+
+{% block title %}Medical Staff & Doctors - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Physicians & Specialists Directory</h3>
+            <p class="text-muted mb-0">Consulting doctors, specialties, consultation schedules, and fees</p>
+        </div>
+    </div>
+
+    <!-- Filter by Department -->
+    <div class="card border-0 shadow-sm mb-4 p-3">
+        <form method="GET" action="{{ url_for('doctors.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-9">
+                <select name="department_id" class="form-select">
+                    <option value="">-- All Departments --</option>
+                    {% for dept in departments %}
+                    <option value="{{ dept.id }}" {% if selected_dept == dept.id %}selected{% endif %}>{{ dept.name }} ({{ dept.code }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100">Filter</button>
+                {% if selected_dept %}
+                <a href="{{ url_for('doctors.index') }}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <div class="row g-4">
+        {% for doc in doctors %}
+        <div class="col-md-6 col-lg-4">
+            <div class="card h-100 border-0 shadow-sm p-4">
+                <div class="d-flex align-items-center gap-3 mb-3">
+                    <div class="bg-primary text-white rounded-circle d-flex align-items-center justify-content-center fs-3" style="width: 56px; height: 56px;">
+                        <i class="fas fa-user-md"></i>
+                    </div>
+                    <div>
+                        <h5 class="fw-bold mb-0 text-dark">{{ doc.full_name }}</h5>
+                        <span class="text-primary small fw-semibold">{{ doc.specialization }}</span>
+                    </div>
+                </div>
+
+                <div class="small text-muted mb-3 flex-grow-1">
+                    <p class="mb-1"><i class="fas fa-hospital me-2 text-secondary"></i>Dept: <strong>{{ doc.department.name if doc.department else 'General' }}</strong></p>
+                    <p class="mb-1"><i class="fas fa-graduation-cap me-2 text-secondary"></i>Qual: {{ doc.qualification }}</p>
+                    <p class="mb-1"><i class="fas fa-door-open me-2 text-secondary"></i>Room: {{ doc.room_number or '101' }}</p>
+                    <p class="mb-1"><i class="far fa-clock me-2 text-secondary"></i>Hours: {{ doc.start_time }} - {{ doc.end_time }}</p>
+                    <p class="mb-0"><i class="fas fa-money-bill-wave me-2 text-success"></i>Fee: <strong>${{ "%.2f"|format(doc.consultation_fee) }}</strong></p>
+                </div>
+
+                <div class="border-top pt-3 d-flex justify-content-between align-items-center">
+                    <a href="{{ url_for('doctors.view', id=doc.id) }}" class="btn btn-sm btn-outline-secondary">View Profile</a>
+                    {% if current_user.role in ['System Administrator', 'Receptionist', 'Patient'] %}
+                    <a href="{{ url_for('appointments.book', doctor_id=doc.id) }}" class="btn btn-sm btn-primary">
+                        <i class="fas fa-calendar-plus me-1"></i>Book Slot
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% else %}
+        <div class="col-12 text-center py-5 text-muted">No doctors found matching the filter.</div>
+        {% endfor %}
+    </div>
+</div>
+{% endblock %}

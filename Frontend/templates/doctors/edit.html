@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Doctor Profile - {{ doctor.full_name }}{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <h3 class="fw-bold mb-0">Update Doctor Profile</h3>
+                <a href="{{ url_for('doctors.view', id=doctor.id) }}" class="btn btn-outline-secondary">Back</a>
+            </div>
+
+            <div class="card card-form p-4">
+                <form method="POST" action="{{ url_for('doctors.edit', id=doctor.id) }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Specialization</label>
+                            <input type="text" name="specialization" value="{{ doctor.specialization }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Department</label>
+                            <select name="department_id" class="form-select">
+                                <option value="">-- None --</option>
+                                {% for d in departments %}
+                                <option value="{{ d.id }}" {% if doctor.department_id == d.id %}selected{% endif %}>{{ d.name }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Qualification</label>
+                            <input type="text" name="qualification" value="{{ doctor.qualification }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Consultation Fee ($)</label>
+                            <input type="number" step="0.01" name="consultation_fee" value="{{ doctor.consultation_fee }}" class="form-control" required>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Room / Clinic Number</label>
+                            <input type="text" name="room_number" value="{{ doctor.room_number or '' }}" class="form-control">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Start Time (24h)</label>
+                            <input type="time" name="start_time" value="{{ doctor.start_time }}" class="form-control" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">End Time (24h)</label>
+                            <input type="time" name="end_time" value="{{ doctor.end_time }}" class="form-control" required>
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Working Days</label>
+                            <div class="d-flex flex-wrap gap-3">
+                                {% set days_list = (doctor.available_days or '').split(',') %}
+                                {% for day in ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] %}
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" name="days" value="{{ day }}" id="day_{{ day }}" {% if day in days_list %}checked{% endif %}>
+                                    <label class="form-check-label" for="day_{{ day }}">{{ day }}</label>
+                                </div>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('doctors.view', id=doctor.id) }}" class="btn btn-light px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

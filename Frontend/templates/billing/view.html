@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Invoice {{ invoice.invoice_number }} - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-9">
+            <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+                <div>
+                    <h3 class="fw-bold mb-1">Invoice #{{ invoice.invoice_number }}</h3>
+                    <p class="text-muted mb-0">Issued: {{ invoice.created_at.strftime('%B %d, %Y') }}</p>
+                </div>
+                <div class="d-flex gap-2">
+                    <a href="{{ url_for('billing.print_invoice', id=invoice.id) }}" target="_blank" class="btn btn-primary">
+                        <i class="fas fa-print me-1"></i>Print Invoice / Receipt
+                    </a>
+                    <a href="{{ url_for('billing.index') }}" class="btn btn-outline-secondary">Back</a>
+                </div>
+            </div>
+
+            <div class="card card-form p-4 mb-4">
+                <!-- Patient Info & Status -->
+                <div class="row g-3 pb-3 mb-4 border-bottom">
+                    <div class="col-md-6">
+                        <span class="text-muted small d-block">Billed To</span>
+                        <h5 class="fw-bold text-dark mb-0">{{ invoice.patient.full_name }}</h5>
+                        <small class="text-muted">{{ invoice.patient.patient_id_number }} &bull; {{ invoice.patient.phone }}</small>
+                    </div>
+                    <div class="col-md-6 text-md-end">
+                        <span class="text-muted small d-block">Payment Status</span>
+                        <span class="badge fs-6 px-3 py-2 {% if invoice.status == 'Paid' %}bg-success{% elif invoice.status == 'Partially Paid' %}bg-info text-dark{% else %}bg-warning text-dark{% endif %}">
+                            {{ invoice.status }}
+                        </span>
+                    </div>
+                </div>
+
+                <!-- Financial Breakdown -->
+                <div class="table-responsive mb-4">
+                    <table class="table table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Billing Item Description</th>
+                                <th class="text-end" style="width: 25%;">Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>{{ invoice.description or 'Clinical consultations, diagnostics, and patient medical services' }}</td>
+                                <td class="text-end fw-semibold">${{ "%.2f"|format(invoice.subtotal) }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-end text-muted">Less Discount:</td>
+                                <td class="text-end text-danger">- ${{ "%.2f"|format(invoice.discount) }}</td>
+                            </tr>
+                            <tr>
+                                <td class="text-end text-muted">Tax & Hospital Surcharges:</td>
+                                <td class="text-end">+ ${{ "%.2f"|format(invoice.tax) }}</td>
+                            </tr>
+                            <tr class="table-primary">
+                                <th class="text-end fs-5">Total Billed Amount:</th>
+                                <th class="text-end fs-5">${{ "%.2f"|format(invoice.total_amount) }}</th>
+                            </tr>
+                            <tr>
+                                <td class="text-end text-success fw-bold">Total Paid to Date:</td>
+                                <td class="text-end text-success fw-bold">${{ "%.2f"|format(invoice.paid_amount) }}</td>
+                            </tr>
+                            <tr class="table-light">
+                                <th class="text-end text-danger fs-5">Remaining Balance Due:</th>
+                                <th class="text-end text-danger fs-5">${{ "%.2f"|format(invoice.balance_due) }}</th>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Payment Recording Form (Staff Only) -->
+                {% if current_user.role in ['System Administrator', 'Receptionist', 'Hospital Management'] and invoice.balance_due > 0 %}
+                <div class="p-4 bg-light rounded border mt-4">
+                    <h5 class="fw-bold text-dark mb-3"><i class="fas fa-cash-register text-success me-2"></i>Record Patient Payment</h5>
+                    <form method="POST" action="{{ url_for('billing.record_payment', id=invoice.id) }}">
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Payment Amount ($) <span class="text-danger">*</span></label>
+                                <input type="number" step="0.01" min="0.01" max="{{ invoice.balance_due }}" name="amount_paid" value="{{ invoice.balance_due }}" class="form-control" required>
+                                <small class="text-muted">Max: ${{ "%.2f"|format(invoice.balance_due) }}</small>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Payment Method <span class="text-danger">*</span></label>
+                                <select name="payment_method" class="form-select" required>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Credit Card">Credit Card</option>
+                                    <option value="Debit Card">Debit Card</option>
+                                    <option value="Health Insurance">Health Insurance</option>
+                                    <option value="Online Transfer">Online Transfer</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-semibold">Transaction Reference #</label>
+                                <input type="text" name="transaction_reference" class="form-control" placeholder="Check/Auth/POS ID">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label fw-semibold">Cashier Notes</label>
+                                <input type="text" name="notes" class="form-control" placeholder="e.g. Cleared at reception counter">
+                            </div>
+                            <div class="col-12 text-end">
+                                <button type="submit" class="btn btn-success px-4">
+                                    <i class="fas fa-check-circle me-1"></i>Process Payment Receipt
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Payment Transaction History -->
+            <div class="card border-0 shadow-sm mb-4">
+                <div class="card-header bg-white py-3">
+                    <h5 class="mb-0 fw-bold"><i class="fas fa-receipt text-success me-2"></i>Transaction Payment Receipts</h5>
+                </div>
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Receipt #</th>
+                                <th>Date & Time</th>
+                                <th>Amount Paid</th>
+                                <th>Payment Method</th>
+                                <th>Reference</th>
+                                <th>Received By</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for pay in payments %}
+                            <tr>
+                                <td class="fw-bold text-primary">{{ pay.payment_number }}</td>
+                                <td>{{ pay.payment_date.strftime('%Y-%m-%d %H:%M') }}</td>
+                                <td class="fw-bold text-success">${{ "%.2f"|format(pay.amount_paid) }}</td>
+                                <td><span class="badge bg-light text-dark border">{{ pay.payment_method }}</span></td>
+                                <td class="small font-monospace">{{ pay.transaction_reference or '-' }}</td>
+                                <td class="small text-muted">{{ pay.received_by }}</td>
+                            </tr>
+                            {% else %}
+                            <tr>
+                                <td colspan="6" class="text-center py-3 text-muted">No payments received yet for this invoice.</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

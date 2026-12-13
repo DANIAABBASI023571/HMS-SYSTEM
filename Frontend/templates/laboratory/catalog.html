@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+
+{% block title %}Diagnostic Tests Catalog - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Diagnostic Laboratory Test Catalog</h3>
+            <p class="text-muted mb-0">Standard diagnostic assays, specimen requirements, and reference ranges</p>
+        </div>
+        <a href="{{ url_for('laboratory.index') }}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1"></i>Back to Lab Orders
+        </a>
+    </div>
+
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Test Code</th>
+                        <th>Test Name</th>
+                        <th>Section / Dept</th>
+                        <th>Standard Reference Range</th>
+                        <th>Unit</th>
+                        <th>Cost</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for test in tests %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ test.test_code }}</td>
+                        <td class="fw-semibold">
+                            {{ test.test_name }}
+                            <small class="text-muted d-block">{{ test.description or '' }}</small>
+                        </td>
+                        <td><span class="badge bg-light text-dark border">{{ test.department }}</span></td>
+                        <td><code>{{ test.normal_range or 'N/A' }}</code></td>
+                        <td>{{ test.unit or '-' }}</td>
+                        <td class="fw-bold text-success">${{ "%.2f"|format(test.cost) }}</td>
+                        <td class="text-end">
+                            {% if current_user.role in ['Doctor', 'System Administrator', 'Receptionist'] %}
+                            <a href="{{ url_for('laboratory.request_test') }}" class="btn btn-sm btn-primary">
+                                <i class="fas fa-plus me-1"></i>Order
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="text-center py-4 text-muted">No diagnostic tests defined.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

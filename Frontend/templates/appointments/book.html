@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+
+{% block title %}Book Appointment (FR-APT-001) - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Schedule Patient Appointment</h3>
+                    <p class="text-muted mb-0">FR-APT-001 (Scheduling) & FR-APT-002 (Conflict Prevention)</p>
+                </div>
+                <a href="{{ url_for('appointments.index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Schedule
+                </a>
+            </div>
+
+            <div class="card card-form p-4">
+                <form method="POST" action="{{ url_for('appointments.book') }}">
+                    <div class="row g-3">
+                        <!-- Patient Selection -->
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Select Patient <span class="text-danger">*</span></label>
+                            {% if current_user.role == 'Patient' and preselected_patient %}
+                            <input type="text" class="form-control bg-light" value="{{ preselected_patient.full_name }} ({{ preselected_patient.patient_id_number }})" readonly>
+                            <input type="hidden" name="patient_id" value="{{ preselected_patient.id }}">
+                            {% else %}
+                            <select name="patient_id" class="form-select" required>
+                                <option value="">-- Choose a Registered Patient --</option>
+                                {% for p in patients %}
+                                <option value="{{ p.id }}" {% if request.args.get('patient_id')|int == p.id %}selected{% endif %}>
+                                    {{ p.full_name }} ({{ p.patient_id_number }}) - Phone: {{ p.phone }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                            {% if current_user.role in ['System Administrator', 'Receptionist'] %}
+                            <small class="text-muted">Need a new patient? <a href="{{ url_for('patients.register') }}">Register them first</a>.</small>
+                            {% endif %}
+                            {% endif %}
+                        </div>
+
+                        <!-- Doctor Selection -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Consulting Doctor <span class="text-danger">*</span></label>
+                            <select name="doctor_id" id="doctor_select" class="form-select" required>
+                                <option value="">-- Select Doctor --</option>
+                                {% for doc in doctors %}
+                                <option value="{{ doc.id }}" {% if request.args.get('doctor_id')|int == doc.id %}selected{% endif %}>
+                                    {{ doc.full_name }} ({{ doc.specialization }} - {{ doc.department.name if doc.department else 'General' }}) - Fee: ${{ doc.consultation_fee }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <!-- Appointment Date -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Appointment Date <span class="text-danger">*</span></label>
+                            <input type="date" name="appointment_date" id="appointment_date_input" class="form-control" min="{{ now }}" required>
+                            <small class="text-muted">Select date to see available time slots.</small>
+                        </div>
+
+                        <!-- Dynamic Time Slot Picker (FR-APT-002) -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold d-flex justify-content-between">
+                                <span>Available Time Slot <span class="text-danger">*</span></span>
+                                <span id="slot_loading" class="spinner-border spinner-border-sm text-primary d-none" role="status"></span>
+                            </label>
+                            <select name="time_slot" id="time_slot_select" class="form-select" disabled required>
+                                <option value="">-- Select doctor & date first --</option>
+                            </select>
+                            <small class="text-success"><i class="fas fa-shield-alt me-1"></i>FR-APT-002: Real-time conflict prevention active</small>
+                        </div>
+
+                        <!-- Reason / Symptoms -->
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Consultation Reason / Chief Complaint</label>
+                            <input type="text" name="reason" class="form-control" placeholder="e.g. Annual physical, persistent cough, chest pain...">
+                        </div>
+
+                        <div class="col-12 mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('appointments.index') }}" class="btn btn-light px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-check-circle me-2"></i>Confirm Appointment
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

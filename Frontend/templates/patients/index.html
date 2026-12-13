@@ -1,0 +1,124 @@
+{% extends "base.html" %}
+
+{% block title %}Patient Directory - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
+        <div>
+            <h3 class="fw-bold mb-1">Patient Registry</h3>
+            <p class="text-muted mb-0">Search, manage, and review registered hospital patients</p>
+        </div>
+        {% if current_user.role in ['System Administrator', 'Receptionist'] %}
+        <a href="{{ url_for('patients.register') }}" class="btn btn-primary">
+            <i class="fas fa-user-plus me-1"></i>Register New Patient (FR-PAT-001)
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- Search Card -->
+    <div class="card border-0 shadow-sm mb-4 p-3">
+        <form method="GET" action="{{ url_for('patients.index') }}" class="row g-2 align-items-center">
+            <div class="col-md-10">
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" name="q" value="{{ search_query }}" class="form-control" placeholder="Search by patient name, ID (e.g. PAT-2026-...), phone number, or email...">
+                </div>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-primary w-100"><i class="fas fa-filter me-1"></i>Search</button>
+                {% if search_query %}
+                <a href="{{ url_for('patients.index') }}" class="btn btn-outline-secondary">Reset</a>
+                {% endif %}
+            </div>
+        </form>
+    </div>
+
+    <!-- Patients Table -->
+    <div class="card border-0 shadow-sm">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0 custom-table">
+                <thead>
+                    <tr>
+                        <th>Patient ID</th>
+                        <th>Full Name</th>
+                        <th>Age / Gender</th>
+                        <th>Blood Group</th>
+                        <th>Phone</th>
+                        <th>Emergency Contact</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for patient in pagination.items %}
+                    <tr>
+                        <td class="fw-bold text-primary">{{ patient.patient_id_number }}</td>
+                        <td class="fw-semibold">
+                            <a href="{{ url_for('patients.view', id=patient.id) }}" class="text-decoration-none text-dark">
+                                {{ patient.full_name }}
+                            </a>
+                        </td>
+                        <td>{{ patient.age }} yrs / {{ patient.gender }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ patient.blood_group or 'N/A' }}</span></td>
+                        <td>{{ patient.phone }}</td>
+                        <td>
+                            <small class="d-block fw-semibold">{{ patient.emergency_contact_name }}</small>
+                            <small class="text-muted">{{ patient.emergency_contact_phone }}</small>
+                        </td>
+                        <td>
+                            <span class="badge {% if patient.is_active %}bg-success{% else %}bg-secondary{% endif %}">
+                                {{ 'Active' if patient.is_active else 'Archived' }}
+                            </span>
+                        </td>
+                        <td class="text-end">
+                            <a href="{{ url_for('patients.view', id=patient.id) }}" class="btn btn-sm btn-outline-primary" title="View Dossier">
+                                <i class="fas fa-folder-open me-1"></i>View
+                            </a>
+                            {% if current_user.role in ['System Administrator', 'Receptionist'] %}
+                            <a href="{{ url_for('patients.edit', id=patient.id) }}" class="btn btn-sm btn-outline-secondary" title="Edit Info">
+                                <i class="fas fa-edit"></i>
+                            </a>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            <i class="fas fa-user-injured fs-1 mb-2 d-block text-secondary"></i>
+                            No patients found matching your search criteria.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if pagination.pages > 1 %}
+        <div class="card-footer bg-white d-flex justify-content-between align-items-center py-3">
+            <span class="text-muted small">Page {{ pagination.page }} of {{ pagination.pages }}</span>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if pagination.has_prev %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('patients.index', page=pagination.prev_num, q=search_query) }}">Previous</a></li>
+                    {% endif %}
+                    {% for p in pagination.iter_pages(left_edge=1, right_edge=1, left_current=1, right_current=2) %}
+                        {% if p %}
+                            <li class="page-item {% if p == pagination.page %}active{% endif %}">
+                                <a class="page-link" href="{{ url_for('patients.index', page=p, q=search_query) }}">{{ p }}</a>
+                            </li>
+                        {% else %}
+                            <li class="page-item disabled"><span class="page-link">&hellip;</span></li>
+                        {% endif %}
+                    {% endfor %}
+                    {% if pagination.has_next %}
+                    <li class="page-item"><a class="page-link" href="{{ url_for('patients.index', page=pagination.next_num, q=search_query) }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

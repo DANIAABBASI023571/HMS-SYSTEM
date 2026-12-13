@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+
+{% block title %}Generate Invoice - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Generate Patient Invoice</h3>
+                    <p class="text-muted mb-0">Consolidate physician consultation, diagnostic lab testing, and pharmacy charges</p>
+                </div>
+                <a href="{{ url_for('billing.index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back
+                </a>
+            </div>
+
+            <!-- Business Rule Alert -->
+            <div class="alert alert-info py-2 mb-4">
+                <i class="fas fa-shield-alt me-2"></i><strong>SRS Business Rule:</strong> Only authorized staff members can generate or modify patient billing records.
+            </div>
+
+            <div class="card card-form p-4">
+                <form method="POST" action="{{ url_for('billing.generate') }}">
+                    {% if selected_appointment %}
+                    <input type="hidden" name="appointment_id" value="{{ selected_appointment.id }}">
+                    <div class="p-3 bg-light rounded border mb-4">
+                        <span class="badge bg-primary mb-1">Linked Appointment</span>
+                        <h6 class="fw-bold mb-0">{{ selected_appointment.patient.full_name }} with {{ selected_appointment.doctor.full_name }}</h6>
+                        <small class="text-muted">Apt #{{ selected_appointment.appointment_number }} on {{ selected_appointment.appointment_date }}</small>
+                    </div>
+                    {% endif %}
+
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Patient <span class="text-danger">*</span></label>
+                            {% if selected_appointment %}
+                            <input type="hidden" name="patient_id" value="{{ selected_appointment.patient_id }}">
+                            <input type="text" class="form-control bg-light" value="{{ selected_appointment.patient.full_name }} ({{ selected_appointment.patient.patient_id_number }})" readonly>
+                            {% else %}
+                            <select name="patient_id" class="form-select" required>
+                                <option value="">-- Select Patient to Bill --</option>
+                                {% for p in patients %}
+                                <option value="{{ p.id }}" {% if selected_patient == p.id %}selected{% endif %}>
+                                    {{ p.full_name }} ({{ p.patient_id_number }})
+                                </option>
+                                {% endfor %}
+                            </select>
+                            {% endif %}
+                        </div>
+
+                        <!-- Itemized Charges -->
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Consultation Fee ($)</label>
+                            <input type="number" step="0.01" min="0" name="consultation_fee" id="consultation_fee" value="{{ consultation_fee or 50.0 }}" class="form-control" oninput="calculateTotal()">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Diagnostic Lab Tests ($)</label>
+                            <input type="number" step="0.01" min="0" name="lab_fee" id="lab_fee" value="{{ lab_fee or 0.0 }}" class="form-control" oninput="calculateTotal()">
+                        </div>
+
+                        <div class="col-md-4">
+                            <label class="form-label fw-semibold">Pharmacy & Meds ($)</label>
+                            <input type="number" step="0.01" min="0" name="pharmacy_fee" id="pharmacy_fee" value="0.0" class="form-control" oninput="calculateTotal()">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Discount / Concession ($)</label>
+                            <input type="number" step="0.01" min="0" name="discount" id="discount" value="0.0" class="form-control" oninput="calculateTotal()">
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Tax / Surcharge ($)</label>
+                            <input type="number" step="0.01" min="0" name="tax" id="tax" value="0.0" class="form-control" oninput="calculateTotal()">
+                        </div>
+
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Invoice Description / Clinical Notes</label>
+                            <input type="text" name="description" class="form-control" placeholder="Outpatient visit, lab diagnostics, and medications">
+                        </div>
+
+                        <!-- Total Preview Card -->
+                        <div class="col-12 mt-4">
+                            <div class="p-3 bg-primary-subtle rounded border border-primary-subtle d-flex justify-content-between align-items-center">
+                                <div>
+                                    <span class="small text-muted d-block text-uppercase fw-bold">Calculated Total Due</span>
+                                    <h3 class="fw-bold text-primary mb-0">$<span id="total_preview">{{ "%.2f"|format((consultation_fee or 50.0) + (lab_fee or 0.0)) }}</span></h3>
+                                </div>
+                                <span class="badge bg-primary px-3 py-2 fs-6">Unpaid (New)</span>
+                            </div>
+                        </div>
+
+                        <div class="col-12 mt-4 pt-3 border-top d-flex justify-content-end gap-2">
+                            <a href="{{ url_for('billing.index') }}" class="btn btn-light px-4">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">
+                                <i class="fas fa-file-invoice me-2"></i>Generate Official Invoice
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function calculateTotal() {
+    const consult = parseFloat(document.getElementById('consultation_fee').value) || 0;
+    const lab = parseFloat(document.getElementById('lab_fee').value) || 0;
+    const pharmacy = parseFloat(document.getElementById('pharmacy_fee').value) || 0;
+    const discount = parseFloat(document.getElementById('discount').value) || 0;
+    const tax = parseFloat(document.getElementById('tax').value) || 0;
+
+    const subtotal = consult + lab + pharmacy;
+    const total = Math.max(0, subtotal - discount + tax);
+    document.getElementById('total_preview').innerText = total.toFixed(2);
+}
+</script>
+{% endblock %}

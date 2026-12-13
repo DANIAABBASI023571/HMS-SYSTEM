@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+
+{% block title %}Doctor Consultation & Medical Record - Hospital Management System{% endblock %}
+
+{% block content %}
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <div class="d-flex align-items-center justify-content-between mb-4">
+                <div>
+                    <h3 class="fw-bold mb-1">Doctor Consultation & Clinical Assessment</h3>
+                    <p class="text-muted mb-0">Record patient vitals, symptoms, definitive diagnosis, and clinical recommendations</p>
+                </div>
+                <a href="{{ url_for('medical_records.index') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-arrow-left me-1"></i>Back to Records
+                </a>
+            </div>
+
+            <div class="card card-form p-4">
+                <form method="POST" action="{{ url_for('medical_records.create') }}">
+                    {% if appointment %}
+                    <input type="hidden" name="appointment_id" value="{{ appointment.id }}">
+                    <input type="hidden" name="patient_id" value="{{ appointment.patient_id }}">
+                    <input type="hidden" name="doctor_id" value="{{ appointment.doctor_id }}">
+                    <div class="alert alert-info py-2 mb-4 d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong>Linked Appointment:</strong> #{{ appointment.appointment_number }} &bull; Date: {{ appointment.appointment_date }} at {{ appointment.time_slot }}
+                        </div>
+                        <span class="badge bg-primary">{{ appointment.department.name if appointment.department else 'General' }}</span>
+                    </div>
+                    {% endif %}
+
+                    <!-- Patient and Doctor Selection if not from appointment -->
+                    {% if not appointment %}
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Patient <span class="text-danger">*</span></label>
+                            {% if patient %}
+                            <input type="text" class="form-control bg-light" value="{{ patient.full_name }} ({{ patient.patient_id_number }})" readonly>
+                            <input type="hidden" name="patient_id" value="{{ patient.id }}">
+                            {% else %}
+                            <select name="patient_id" class="form-select" required>
+                                <option value="">-- Select Patient --</option>
+                                {% for p in patients %}
+                                <option value="{{ p.id }}">{{ p.full_name }} ({{ p.patient_id_number }})</option>
+                                {% endfor %}
+                            </select>
+                            {% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold">Consulting Physician <span class="text-danger">*</span></label>
+                            {% if doctor %}
+                            <input type="text" class="form-control bg-light" value="{{ doctor.full_name }} ({{ doctor.specialization }})" readonly>
+                            <input type="hidden" name="doctor_id" value="{{ doctor.id }}">
+                            {% else %}
+                            <select name="doctor_id" class="form-select" required>
+                                <option value="">-- Select Doctor --</option>
+                                {% for d in doctors %}
+                                <option value="{{ d.id }}">{{ d.full_name }} ({{ d.specialization }})</option>
+                                {% endfor %}
+                            </select>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    <!-- Patient Vitals Section -->
+                    <h5 class="fw-bold text-primary mb-3"><i class="fas fa-heartbeat me-2"></i>1. Vital Signs & Triage</h5>
+                    <div class="row g-3 mb-4 bg-light p-3 rounded border">
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Blood Pressure (mmHg)</label>
+                            <input type="text" name="blood_pressure" class="form-control" placeholder="e.g. 120/80">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Pulse Rate (bpm)</label>
+                            <input type="text" name="pulse_rate" class="form-control" placeholder="e.g. 72 bpm">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Temperature (°F / °C)</label>
+                            <input type="text" name="temperature" class="form-control" placeholder="e.g. 98.6 °F">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold">Body Weight (kg / lbs)</label>
+                            <input type="text" name="weight" class="form-control" placeholder="e.g. 70 kg">
+                        </div>
+                    </div>
+
+                    <!-- Symptoms & Complaints -->
+                    <h5 class="fw-bold text-primary mb-3"><i class="fas fa-notes-medical me-2"></i>2. Clinical Notes & Assessment</h5>
+                    <div class="row g-3 mb-4">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Presenting Symptoms & Patient History <span class="text-danger">*</span></label>
+                            <textarea name="symptoms" class="form-control" rows="3" placeholder="Patient reported symptoms, onset, duration, and clinical observation..." required>{{ appointment.reason if appointment else '' }}</textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Doctor's Diagnosis <span class="text-danger">*</span></label>
+                            <textarea name="diagnosis" class="form-control" rows="2" placeholder="Definitive or differential medical diagnosis (e.g., Acute Upper Respiratory Tract Infection, Essential Hypertension)..." required></textarea>
+                            <small class="text-muted"><i class="fas fa-shield-alt me-1"></i>Business Rule: Only authorized doctors can establish or modify diagnosis.</small>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Treatment Plan, Clinical Advice & Next Steps</label>
+                            <textarea name="treatment_plan" class="form-control" rows="3" placeholder="Dietary instructions, physical therapy, follow-up timeline..."></textarea>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Confidential Physician Notes</label>
+                            <textarea name="notes" class="form-control" rows="2" placeholder="Internal clinical comments..."></textarea>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="{{ url_for('medical_records.index') }}" class="btn btn-light px-4">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">
+                            <i class="fas fa-check-circle me-2"></i>Finalize & Save Consultation
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
